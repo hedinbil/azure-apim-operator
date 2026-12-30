@@ -34,6 +34,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -303,9 +304,14 @@ func lpCreateService(ctx context.Context, name string) {
 // lpUpdate re-reads obj, applies mutate and writes it back.
 func lpUpdate(ctx context.Context, obj client.Object, mutate func()) {
 	GinkgoHelper()
-	Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(obj), obj)).To(Succeed())
-	mutate()
-	Expect(k8sClient.Update(ctx, obj)).To(Succeed())
+	// The controller's own status write can land between the read and the write.
+	Expect(retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		if err := k8sClient.Get(ctx, client.ObjectKeyFromObject(obj), obj); err != nil {
+			return err
+		}
+		mutate()
+		return k8sClient.Update(ctx, obj)
+	})).To(Succeed())
 }
 
 // lpSetAnnotation sets one annotation on obj (after re-reading it).
