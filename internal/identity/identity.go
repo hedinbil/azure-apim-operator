@@ -14,10 +14,6 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 )
 
-// tokenFilePath is where Kubernetes projects the service account token that workload
-// identity exchanges for an Azure AD token.
-const tokenFilePath = "/var/run/secrets/azure/tokens/azure-identity-token"
-
 // managementScope is the Azure Resource Manager scope.
 const managementScope = "https://management.azure.com/.default"
 
@@ -41,10 +37,11 @@ func credential(clientID, tenantID string) (*azidentity.WorkloadIdentityCredenti
 	if cred, ok := credentials[key]; ok {
 		return cred, nil
 	}
+	// No TokenFilePath: the webhook owns the path and has moved it before, so the
+	// SDK reads it from AZURE_FEDERATED_TOKEN_FILE.
 	cred, err := azidentity.NewWorkloadIdentityCredential(&azidentity.WorkloadIdentityCredentialOptions{
-		ClientID:      clientID,
-		TenantID:      tenantID,
-		TokenFilePath: tokenFilePath,
+		ClientID: clientID,
+		TenantID: tenantID,
 	})
 	if err != nil {
 		return nil, err

@@ -164,14 +164,13 @@ or
 - Federated credential not configured on the managed identity
 - OIDC issuer URL mismatch between AKS and the federated credential
 - ServiceAccount subject mismatch (namespace or name doesn't match)
-- Token file not mounted at `/var/run/secrets/azure/tokens/azure-identity-token`
+- `AZURE_FEDERATED_TOKEN_FILE` not set in the pod, so the workload identity webhook did not inject the token file
 
 **Diagnosis:**
 
 ```bash
-# Check if the token file is mounted
-kubectl exec -n azure-apim-operator-system deployment/azure-apim-operator -- \
-  ls -la /var/run/secrets/azure/tokens/
+# Check that the webhook injected the token file (no output means it did not)
+kubectl get pods -n azure-apim-operator-system -o yaml | grep -A1 AZURE_FEDERATED_TOKEN_FILE
 
 # Verify the federated credential
 az identity federated-credential list \

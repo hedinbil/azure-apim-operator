@@ -2,6 +2,7 @@ package identity
 
 import (
 	"fmt"
+	"os"
 	"sync"
 	"testing"
 
@@ -23,6 +24,7 @@ const (
 // test starts from a cold cache and leaves nothing behind for the next one.
 func resetCredentials(t *testing.T) {
 	t.Helper()
+	t.Setenv("AZURE_FEDERATED_TOKEN_FILE", "/any/path") // set by the webhook in a pod
 	reset := func() {
 		credentialsMu.Lock()
 		credentials = map[credentialKey]*azidentity.WorkloadIdentityCredential{}
@@ -196,6 +198,16 @@ func TestCredentialDoesNotCacheARejectedIdentity(t *testing.T) {
 				t.Fatalf("expected 1 cached credential after a valid call, got %d", got)
 			}
 		})
+	}
+}
+
+// The webhook decides where the token file is, so without its variable there is
+// no credential: a hardcoded path would hide a moved file until the first login.
+func TestCredentialTakesTheTokenPathFromTheWebhook(t *testing.T) {
+	resetCredentials(t)
+	_ = os.Unsetenv("AZURE_FEDERATED_TOKEN_FILE") // resetCredentials restores it after the test
+	if _, err := credential(clientA, tenantA); err == nil {
+		t.Fatal("credential without AZURE_FEDERATED_TOKEN_FILE = nil error, want one")
 	}
 }
 

@@ -25,7 +25,7 @@ This is the recommended method for production Kubernetes environments. The opera
 - A User-Assigned Managed Identity (UAMI) must be created and federated with the operator's ServiceAccount
 - The UAMI must have the required Azure RBAC permissions on the APIM instance
 
-**Token file path:** `/var/run/secrets/azure/tokens/azure-identity-token`
+**Token file path:** read from `AZURE_FEDERATED_TOKEN_FILE`, which the workload identity webhook sets in the pod. The path differs between webhook versions.
 
 **Token scope:** `https://management.azure.com/.default`
 
